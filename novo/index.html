@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Associação Desportiva de Alcanede</title>
+<meta name="description" content="Associação Desportiva de Alcanede – futebol de formação e seniores em Alcanede, Santarém. Jogos, notícias, projetos e como apoiar o clube.">
+<meta name="theme-color" content="#2f5d45">
+<link rel="icon" href="https://app.adalcanede.pt/ada-192.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<style>
+html,body{margin:0;background:#f6f7f4;font-family:Barlow,Arial,sans-serif}
+#esp{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2f5d45;color:#fff;text-align:center}
+#esp img{width:110px;height:110px;border-radius:50%;background:#fff;padding:6px}
+#esp b{font-size:20px}#esp span{opacity:.85}
+#esp button{display:none;font:600 15px Barlow,Arial;border:0;border-radius:10px;padding:10px 16px;background:#fff;color:#23412f;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="esp"><img src="https://app.adalcanede.pt/ada-192.png" alt="ADA"><b>Associação Desportiva de Alcanede</b><span id="msg">A abrir o site…</span><button id="denovo" type="button">Tentar de novo</button></div>
+<script>
+/* Página fixa do site da ADA. O conteúdo (página e dados) vem do Apps Script da ADA num só pedido;
+   a última versão fica guardada neste navegador para as próximas visitas abrirem logo. */
+(function () {
+  var APP = 'https://script.google.com/macros/s/AKfycbxpRMCAw3OybJVoMTU_29PTIn0BadUTkAJAWBo11UAERamM30T5RK53caJGikBLCfMlfA/exec';
+  var K = 'ada-site-v1', VALIDADE = 6 * 3600e3;
+  var sec = (new URLSearchParams(location.search).get('sec') || '').replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+
+  // Dentro da página do site: substitui o google.script.run do Apps Script por pedidos diretos
+  function shim(APP, SITE0, K, atualizar) {
+    function chamar(fn, args, ok, falha) {
+      if (fn === 'getSite' && SITE0) { var s = SITE0; SITE0 = null; setTimeout(function () { if (ok) ok(s); }, 0); return; }
+      fetch(APP + '?api=run&fn=' + encodeURIComponent(fn) + '&a=' + encodeURIComponent(JSON.stringify(args)), { credentials: 'omit' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.erro) { if (falha) falha(new Error(d.erro)); } else if (ok) ok(d ? d.r : null); })
+        .catch(function (e) { if (falha) falha(e); });
+    }
+    function corredor(ok, falha) {
+      return new Proxy({}, { get: function (_, k) {
+        if (k === 'withSuccessHandler') return function (f) { return corredor(f, falha); };
+        if (k === 'withFailureHandler') return function (f) { return corredor(ok, f); };
+        if (k === 'withUserObject') return function () { return corredor(ok, falha); };
+        return function () { chamar(String(k), [].slice.call(arguments), ok, falha); };
+      } });
+    }
+    window.google = { script: { run: corredor(null, null) } };
+    // aberto a partir da cópia guardada: vai buscar a versão atual para a próxima visita
+    if (atualizar) setTimeout(function () {
+      fetch(APP + '?api=pagina', { credentials: 'omit' }).then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.html) try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), html: d.html, site: d.site })); } catch (e) {} }).catch(function () {});
+    }, 4000);
+  }
+
+  function mostrar(d, atualizar) {
+    var json = function (o) { return JSON.stringify(o).replace(/</g, '\\u003c'); };
+    var cab = '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+      '<title>Associação Desportiva de Alcanede</title>' +
+      '<meta name="description" content="Associação Desportiva de Alcanede – futebol de formação e seniores em Alcanede, Santarém. Jogos, notícias, projetos e como apoiar o clube.">' +
+      '<link rel="icon" href="https://app.adalcanede.pt/ada-192.png">' +
+      '<script>(' + shim.toString() + ')(' + json(APP) + ',' + json(d.site) + ',' + json(K) + ',' + (atualizar ? 'true' : 'false') + ');<\/script>';
+    var h = String(d.html).replace('"__SEC__"', JSON.stringify(sec));
+    h = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, function (m) { return m + cab; }) : cab + h;
+    document.open(); document.write(h); document.close();
+  }
+
+  function erro() {
+    document.getElementById('msg').textContent = 'Não foi possível abrir o site. Verifique a ligação à internet.';
+    var b = document.getElementById('denovo'); b.style.display = 'inline-block'; b.onclick = function () { location.reload(); };
+  }
+
+  var guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+  if (guardado && guardado.html && Date.now() - guardado.t < VALIDADE) { mostrar(guardado, true); return; }
+
+  fetch(APP + '?api=pagina', { credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.html) throw new Error((d && d.erro) || 'sem página');
+      try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), html: d.html, site: d.site })); } catch (e) {}
+      mostrar(d, false);
+    })
+    .catch(erro);
+})();
+</script>
+</body>
+</html>
