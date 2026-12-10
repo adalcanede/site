@@ -45,6 +45,39 @@ html,body{margin:0;background:#f6f7f4;font-family:Barlow,Arial,sans-serif}
       } });
     }
     window.google = { script: { run: corredor(null, null) } };
+    // Molduras dentro do site (Loja, formulários…): abrem sem as contas Google do navegador,
+    // senão quem tem várias contas Google vê "Neste momento, não é possível abrir o ficheiro".
+    try {
+      var d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+      Object.defineProperty(Element.prototype, 'innerHTML', { configurable: true, get: d.get, set: function (v) {
+        if (typeof v === 'string' && v.indexOf('<iframe') >= 0) v = v.replace(/<iframe\b/gi, '<iframe credentialless');
+        d.set.call(this, v);
+      } });
+      var ce = document.createElement;
+      document.createElement = function (t) { var e = ce.apply(document, arguments); if (String(t).toLowerCase() === 'iframe') try { e.credentialless = true; } catch (x) {} return e; };
+      var ia = Element.prototype.insertAdjacentHTML;
+      Element.prototype.insertAdjacentHTML = function (p, v) { if (typeof v === 'string') v = v.replace(/<iframe\b/gi, '<iframe credentialless'); return ia.call(this, p, v); };
+    } catch (x) {}
+    // Links para o endereço do Google (Área, Backoffice, site): passam pelos endereços da ADA,
+    // que abrem sem o erro das várias contas Google.
+    function mapa(u) {
+      u = String(u || '');
+      if (!/^https:\/\/script\.google\.com\/macros\/(u\/\d+\/)?s\/[^/]+\/exec/.test(u)) return u;
+      var p = new URLSearchParams(u.split('?')[1] || '');
+      if (p.get('bo')) return 'https://app.adalcanede.pt/bo';
+      if (p.get('pais') || p.get('fam') || p.get('pconv')) {
+        var x = []; ['fam', 'pconv'].forEach(function (k) { if (p.get(k)) x.push(k + '=' + encodeURIComponent(p.get(k))); });
+        return 'https://app.adalcanede.pt/' + (x.length ? '?' + x.join('&') : '');
+      }
+      if (p.get('sec')) return location.origin + '/?sec=' + encodeURIComponent(p.get('sec'));
+      if (!p.toString()) return location.origin + '/';
+      return u;
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (a) { var n = mapa(a.href); if (n !== a.href) a.href = n; }
+    }, true);
+    var wo = window.open; window.open = function (u) { var a = [].slice.call(arguments); a[0] = mapa(u); return wo.apply(window, a); };
     // aberto a partir da cópia guardada: vai buscar a versão atual para a próxima visita
     if (atualizar) setTimeout(function () {
       fetch(APP + '?api=pagina', { credentials: 'omit' }).then(function (r) { return r.json(); })
@@ -59,7 +92,7 @@ html,body{margin:0;background:#f6f7f4;font-family:Barlow,Arial,sans-serif}
       '<meta name="description" content="Associação Desportiva de Alcanede – futebol de formação e seniores em Alcanede, Santarém. Jogos, notícias, projetos e como apoiar o clube.">' +
       '<link rel="icon" href="https://app.adalcanede.pt/ada-192.png">' +
       '<script>(' + shim.toString() + ')(' + json(APP) + ',' + json(d.site) + ',' + json(K) + ',' + (atualizar ? 'true' : 'false') + ');<\/script>';
-    var h = String(d.html).replace('"__SEC__"', JSON.stringify(sec));
+    var h = String(d.html).replace('"__SEC__"', JSON.stringify(sec)).replace(/<iframe\b/gi, '<iframe credentialless');
     h = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, function (m) { return m + cab; }) : cab + h;
     document.open(); document.write(h); document.close();
   }
