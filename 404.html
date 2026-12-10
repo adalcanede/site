@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Associação Desportiva de Alcanede</title>
+<meta name="description" content="Associação Desportiva de Alcanede – futebol de formação e seniores em Alcanede, Santarém. Jogos, notícias, projetos e como apoiar o clube.">
+<meta name="theme-color" content="#2f5d45">
+<meta property="og:title" content="Associação Desportiva de Alcanede">
+<meta property="og:description" content="Jogos, notícias, projetos e como apoiar a ADA.">
+<meta property="og:image" content="https://app.adalcanede.pt/ada-192.png">
+<meta property="og:url" content="https://www.adalcanede.pt/">
+<link rel="icon" href="https://app.adalcanede.pt/ada-192.png">
+<link rel="apple-touch-icon" href="https://app.adalcanede.pt/ada-180.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<style>
+html,body{margin:0;height:100%;background:#f6f7f4;overflow:hidden;font-family:Barlow,Arial,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f6f7f4}
+#esp{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2f5d45;color:#fff;text-align:center;z-index:5;transition:opacity .4s}
+#esp img{width:110px;height:110px;border-radius:50%;background:#fff;padding:6px}
+#esp b{font-size:20px}#esp span{opacity:.85}
+#esp a{color:#fff;font-size:14px;margin-top:18px;opacity:0;transition:opacity .4s}
+</style>
+</head>
+<body>
+<div id="esp"><img src="https://app.adalcanede.pt/ada-192.png" alt="ADA"><b>Associação Desportiva de Alcanede</b><span>A abrir o site…</span><a id="alt" href="">Demora muito? Tentar de novo</a></div>
+<!-- credentialless: abre sem as contas Google do navegador (evita o erro "não é possível abrir o ficheiro" com várias contas) -->
+<iframe id="site" title="Site da Associação Desportiva de Alcanede" credentialless allow="clipboard-write; fullscreen"></iframe>
+<noscript><p style="padding:20px">Para ver o site da ADA ative o JavaScript ou abra <a href="https://app.adalcanede.pt/">app.adalcanede.pt</a>.</p></noscript>
+<script>
+var APP = 'https://script.google.com/macros/s/AKfycbxpRMCAw3OybJVoMTU_29PTIn0BadUTkAJAWBo11UAERamM30T5RK53caJGikBLCfMlfA/exec';
+var qs = new URLSearchParams(location.search), sec = (qs.get('sec') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+var url = APP + (sec ? '?sec=' + sec : '');
+var f = document.getElementById('site'), e = document.getElementById('esp');
+document.getElementById('alt').onclick = function (ev) { ev.preventDefault(); location.reload(); };
+setTimeout(function () { document.getElementById('alt').style.opacity = 1; }, 8000);
+f.onload = function () { e.style.opacity = 0; setTimeout(function () { e.style.display = 'none'; }, 450); };
+f.src = url;
+</script>
+</body>
+</html>
