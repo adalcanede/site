@@ -71,7 +71,12 @@ html,body{margin:0;background:#f6f7f4;font-family:Barlow,Arial,sans-serif}
 
   var guardado = null;
   try { guardado = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
-  if (guardado && guardado.html && Date.now() - guardado.t < VALIDADE) { mostrar(guardado, true); return; }
+  if (guardado && guardado.html && Date.now() - guardado.t < VALIDADE) {
+    // espera o fim da leitura desta página: só então o document.open() substitui tudo
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { mostrar(guardado, true); }, 0); });
+    else setTimeout(function () { mostrar(guardado, true); }, 0);
+    return;
+  }
 
   fetch(APP + '?api=pagina', { credentials: 'omit' })
     .then(function (r) { return r.json(); })
